@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IT SUPERPOWER CARDS – Hệ Thống Quản Lý & Quét QR Chống Giả</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Thư viện tạo mã QR thực (QRious) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <!-- Thư viện quét mã QR bằng Camera điện thoại (html5-qrcode) -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <!-- Google Fonts tiếng Việt hiện đại -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --font-display: 'Chakra Petch', 'Be Vietnam Pro', sans-serif;
+            --font-body: 'Be Vietnam Pro', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-display {
+            font-family: var(--font-display);
+        }
+
+        .tech-grid-bg {
+            background-image: 
+                linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px);
+            background-size: 14px 14px;
+        }
+
+        /* Hiệu ứng ánh kim cho thẻ hiếm */
+        .holo-effect {
+            position: relative;
+            overflow: hidden;
+        }
+        .holo-effect::after {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.28) 50%, transparent 80%);
+            transform: rotate(25deg);
+            pointer-events: none;
+            animation: holoSweep 4s infinite linear;
+        }
+        @keyframes holoSweep {
+            0% { transform: translateX(-35%) translateY(-35%) rotate(25deg); }
+            100% { transform: translateX(35%) translateY(35%) rotate(25deg); }
+        }
+
+        /* Khung thẻ chuẩn in ấn 63mm x 88mm */
+        .tcg-card-print {
+            width: 63mm;
+            height: 88mm;
+            border-radius: 3.5mm;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: #ffffff;
+            color: #0f172a;
+            margin: 0 auto 24px auto;
+            padding: 8mm 6mm;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            box-sizing: border-box;
+        }
+
+        .cut-slot {
+            padding: 1.5mm;
+            border: 0.3mm dashed #94a3b8;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Tùy chỉnh khung camera quét QR */
+        #qr-reader {
+            border: none !important;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        #qr-reader video {
+            border-radius: 16px;
+            object-fit: cover;
+        }
+
+        /* Chế độ in A4 */
+        @media print {
+            @page { size: A4 portrait; margin: 0; }
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print { display: none !important; }
+            #print-view-section {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .a4-sheet {
+                width: 210mm !important;
+                height: 297mm !important;
+                margin: 0 !important;
+                padding: 7mm 5mm !important;
+                box-shadow: none !important;
+                page-break-after: always;
+                break-after: page;
+            }
+            .a4-sheet:last-child { page-break-after: auto; break-after: auto; }
+            .holo-effect::after { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-6">
+
+    <!-- ================= 1. HEADER ỨNG DỤNG DI ĐỘNG & TRẠNG THÁI TÀI KHOẢN ================= -->
+    <header class="no-print sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-xl">
+        <div class="max-w-5xl mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
+            <!-- Logo & Tên hệ thống -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-purple-600 flex items-center justify-center shadow-lg border border-white/20 shrink-0">
+                    <i class="fa-solid fa-qrcode text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-base sm:text-lg leading-tight bg-gradient-to-r from-cyan-300 via-white to-amber-300 bg-clip-text text-transparent">
+                        IT SUPERPOWER QR
+                    </h1>
+                    <p class="text-[11px] text-slate-400">Xác thực chủ thẻ chống làm giả</p>
+                </div>
+            </div>
+
+            <!-- Trạng thái đăng nhập: Khách (Học sinh) hoặc Giáo viên -->
+            <div id="auth-status-area" class="flex items-center gap-2">
+                <!-- Render tự động: Badge Khách + Nút Đăng nhập GV hoặc Badge GV + Nút Đăng xuất -->
+            </div>
+        </div>
+
+        <!-- Thanh điều hướng trên Desktop/Tablet -->
+        <div class="hidden md:block bg-slate-950/70 border-t border-slate-800/80">
+            <div class="max-w-5xl mx-auto px-4 py-2 flex items-center justify-between">
+                <div class="flex gap-2">
+                    <button onclick="switchTab('verify')" id="desk-tab-verify" class="px-4 py-2 rounded-xl bg-cyan-600 text-white font-extrabold text-xs flex items-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-camera"></i> Quét QR & Tra cứu thẻ
+                    </button>
+                    <button onclick="switchTab('active')" id="desk-tab-active" class="px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-users-viewfinder text-emerald-400"></i> Thẻ đang sử dụng (<span id="desk-active-count">0</span>)
+                    </button>
+                    <button onclick="switchTab('catalog')" id="desk-tab-catalog" class="px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-layer-group text-purple-400"></i> Danh mục 40 thẻ
+                    </button>
+                    <button onclick="switchTab('print')" id="desk-tab-print" class="px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-print text-amber-400"></i> In bộ thẻ có QR (A4)
+                    </button>
+                </div>
+
+                <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Dữ liệu đồng bộ thời gian thực</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= 2. NỘI DUNG CHÍNH ================= -->
+    <main class="flex-1 max-w-5xl mx-auto w-full px-3.5 pt-4">
+
+        <!-- TAB 1: QUÉT MÃ QR & TRA CỨU XÁC THỰC THẺ -->
+        <section id="tab-verify" class="no-print space-y-4">
+            <!-- Khung Quét Camera QR Code -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="font-display font-bold text-lg sm:text-xl text-cyan-300 flex items-center gap-2">
+                            <i class="fa-solid fa-qrcode"></i> Quét Mã QR Ở Góc Trái Thẻ
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Đưa mã QR ở góc trên bên trái lá thẻ vào khung camera để kiểm tra chủ sở hữu hợp lệ</p>
+                    </div>
+                    <button onclick="toggleQrScanner()" id="btn-toggle-camera" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/25 flex items-center gap-2 transition active:scale-95 cursor-pointer">
+                        <i class="fa-solid fa-camera"></i>
+                        <span id="btn-camera-label">Bật Camera Quét QR</span>
+                    </button>
+                </div>
+
+                <!-- Vùng hiển thị Camera -->
+                <div id="qr-scanner-wrapper" class="hidden mb-4 bg-slate-950 rounded-2xl p-3 border-2 border-cyan-500/40 relative">
+                    <div id="qr-reader" class="w-full max-w-sm mx-auto"></div>
+                    <p class="text-center text-xs text-cyan-300 font-semibold mt-2">
+                        <i class="fa-solid fa-crosshairs mr-1 animate-spin"></i> Đang quét... Hãy giữ mã QR cách camera 10–15cm
+                    </p>
+                </div>
+
+                <!-- Hoặc nhập mã thẻ thủ công / chọn nhanh -->
+                <div class="bg-slate-950/90 p-3.5 rounded-2xl border border-slate-800">
+                    <label class="block text-xs font-bold text-slate-300 mb-2">
+                        <i class="fa-solid fa-magnifying-glass text-cyan-400 mr-1"></i> Hoặc nhập mã số in dưới góc QR (VD: IT-BL-01, IT-PU-03...):
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="manual-code-input" oninput="this.value = this.value.toUpperCase()" onkeydown="if(event.key==='Enter') lookupCardByCode(this.value)" placeholder="Nhập mã thẻ (VD: IT-BL-01)..." class="flex-1 bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 text-sm font-mono font-bold text-white uppercase focus:outline-none">
+                        <button onclick="lookupCardByCode(document.getElementById('manual-code-input').value)" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-xs sm:text-sm transition active:scale-95 cursor-pointer">
+                            Kiểm tra
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KẾT QUẢ KIỂM TRA THẺ & BẢNG ĐIỀU KHIỂN CẤP/HOÀN THẺ CỦA GIÁO VIÊN -->
+            <div id="scan-result-panel" class="hidden">
+                <!-- Nội dung chi tiết thẻ + trạng thái chủ sở hữu render động tại đây -->
+            </div>
+        </section>
+
+        <!-- TAB 2: DANH SÁCH THẺ ĐANG ĐƯỢC HỌC SINH SỬ DỤNG (CÔNG KHAI CHỐNG GIAN LẬN) -->
+        <section id="tab-active" class="no-print hidden space-y-4">
+            <div class="bg-gradient-to-r from-emerald-950/70 via-slate-900 to-slate-900 border border-emerald-500/30 rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display font-bold text-lg sm:text-xl text-emerald-300 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved"></i> Thẻ Đang Lưu Hành Trong Lớp
+                    </h2>
+                    <p class="text-xs text-slate-300 mt-0.5">
+                        Danh sách công khai xác nhận học sinh đang giữ thẻ hợp lệ. Thẻ không có tên trên hệ thống là thẻ chưa kích hoạt!
+                    </p>
+                </div>
+                <div class="relative w-full sm:w-60">
+                    <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="active-search-input" oninput="renderActiveCardsList()" placeholder="Tìm tên HS, lớp, mã thẻ..." class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-xl pl-8 pr-3 py-2 text-xs text-white focus:outline-none">
+                </div>
+            </div>
+
+            <div id="active-cards-container" class="space-y-3">
+                <!-- Danh sách thẻ đang có chủ sở hữu render tại đây -->
+            </div>
+        </section>
+
+        <!-- TAB 3: DANH MỤC 40 THẺ & TRẠNG THÁI TỪNG THẺ -->
+        <section id="tab-catalog" class="no-print hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-4 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="setCatalogFilter('ALL')" data-cat="ALL" class="cat-btn px-3 py-1.5 rounded-xl bg-white text-slate-950 font-extrabold text-xs cursor-pointer">Tất cả (40)</button>
+                    <button onclick="setCatalogFilter('BLUE')" data-cat="BLUE" class="cat-btn px-3 py-1.5 rounded-xl bg-blue-950 text-blue-300 border border-blue-500/30 font-bold text-xs cursor-pointer">🔵 Học tập (10)</button>
+                    <button onclick="setCatalogFilter('PURPLE')" data-cat="PURPLE" class="cat-btn px-3 py-1.5 rounded-xl bg-purple-950 text-purple-300 border border-purple-500/30 font-bold text-xs cursor-pointer">🟣 Trợ giúp (10)</button>
+                    <button onclick="setCatalogFilter('GOLD')" data-cat="GOLD" class="cat-btn px-3 py-1.5 rounded-xl bg-amber-950 text-amber-300 border border-amber-500/30 font-bold text-xs cursor-pointer">🟡 Vinh danh (10)</button>
+                    <button onclick="setCatalogFilter('PINK')" data-cat="PINK" class="cat-btn px-3 py-1.5 rounded-xl bg-pink-950 text-pink-300 border border-pink-500/30 font-bold text-xs cursor-pointer">🩷 Sáng tạo (10)</button>
+                </div>
+                <span class="text-xs text-slate-400">Bấm vào thẻ để xem chi tiết hoặc cấp/hoàn thẻ</span>
+            </div>
+
+            <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Danh sách 40 thẻ render tại đây -->
+            </div>
+        </section>
+
+        <!-- TAB 4: BẢN IN A4 TRỌN BỘ 40 THẺ CÓ MÃ QR Ở GÓC TRÁI -->
+        <section id="tab-print" class="hidden space-y-4">
+            <div class="no-print bg-gradient-to-r from-amber-950/70 via-slate-900 to-slate-900 border border-amber-500/40 rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-display font-bold text-lg text-amber-300 flex items-center gap-2">
+                        <i class="fa-solid fa-print"></i> Bản In Bộ Thẻ Có Mã QR Code Ở Góc Trái (Khổ A4)
+                    </h2>
+                    <p class="text-xs text-slate-300 mt-1">
+                        Mỗi lá thẻ kích thước chuẩn <strong>63×88mm</strong> đã được tích hợp sẵn <strong>mã QR thực ở góc trên bên trái</strong>. Khi in ra và ép plastic, thầy/cô hoặc học sinh chỉ cần đưa điện thoại lên quét là tra cứu được ngay!
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <select id="print-cat-select" onchange="renderPrintSheets()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none">
+                        <option value="ALL">In trọn bộ 40 thẻ (5 trang A4)</option>
+                        <option value="BLUE">Chỉ hệ Xanh dương - Học tập (10 thẻ)</option>
+                        <option value="PURPLE">Chỉ hệ Tím - Trợ giúp (10 thẻ)</option>
+                        <option value="GOLD">Chỉ hệ Vàng - Vinh danh (10 thẻ)</option>
+                        <option value="PINK">Chỉ hệ Hồng - Sáng tạo (10 thẻ)</option>
+                    </select>
+                    <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-file-pdf"></i> XUẤT PDF / IN A4
+                    </button>
+                </div>
+            </div>
+
+            <div id="print-view-section" class="overflow-x-auto pb-8">
+                <!-- Các trang A4 chứa 9 thẻ/trang với QR Code thật ở góc trái render tại đây -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= 3. THANH ĐIỀU HƯỚNG DƯỚI CÙNG CHO ĐIỆN THOẠI (BOTTOM NAV) ================= -->
+    <nav class="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 grid grid-cols-4 py-1.5 px-1 shadow-2xl">
+        <button onclick="switchTab('verify')" id="mob-tab-verify" class="flex flex-col items-center justify-center py-1 text-cyan-400 font-extrabold text-[10px] gap-1">
+            <i class="fa-solid fa-qrcode text-lg"></i>
+            <span>Quét QR</span>
+        </button>
+        <button onclick="switchTab('active')" id="mob-tab-active" class="flex flex-col items-center justify-center py-1 text-slate-400 font-bold text-[10px] gap-1 relative">
+            <i class="fa-solid fa-users-viewfinder text-lg"></i>
+            <span>Đang dùng</span>
+            <span id="mob-active-badge" class="absolute top-0.5 right-4 px-1.5 rounded-full bg-emerald-500 text-slate-950 font-black text-[9px]">0</span>
+        </button>
+        <button onclick="switchTab('catalog')" id="mob-tab-catalog" class="flex flex-col items-center justify-center py-1 text-slate-400 font-bold text-[10px] gap-1">
+            <i class="fa-solid fa-layer-group text-lg"></i>
+            <span>40 Thẻ</span>
+        </button>
+        <button onclick="switchTab('print')" id="mob-tab-print" class="flex flex-col items-center justify-center py-1 text-slate-400 font-bold text-[10px] gap-1">
+            <i class="fa-solid fa-print text-lg"></i>
+            <span>In QR A4</span>
+        </button>
+    </nav>
+
+    <!-- ================= 4. MODAL ĐĂNG NHẬP TÀI KHOẢN GIÁO VIÊN ================= -->
+    <div id="teacher-login-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-500/40 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <h3 class="font-display font-bold text-lg text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-user-shield"></i> Đăng Nhập Giáo Viên
+                </h3>
+                <button onclick="closeLoginModal()" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-400 mt-3 mb-4 leading-relaxed">
+                Chỉ tài khoản Giáo viên mới có quyền cấp thẻ cho học sinh và nhấn nút <strong>Hoàn thẻ</strong> để tránh làm giả hoặc đánh cắp thẻ.
+            </p>
+
+            <form id="teacher-login-form" class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Tên đăng nhập</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                        <input type="text" id="login-username" required autocomplete="username" placeholder="Nhập tên đăng nhập..." class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl pl-9 pr-3 py-2.5 text-white font-semibold focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Mật khẩu</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="Nhập mật khẩu..." class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl pl-9 pr-10 py-2.5 text-white font-semibold focus:outline-none">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">
+                            <i id="pwd-eye-icon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="login-error-msg" class="hidden text-xs font-bold text-rose-400 bg-rose-950/60 border border-rose-500/40 rounded-xl p-2.5">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Sai tên đăng nhập hoặc mật khẩu!
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeLoginModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">
+                        Tiếp tục xem (Khách)
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs shadow-lg">
+                        ĐĂNG NHẬP
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 5. MODAL XÁC NHẬN HOÀN THẺ (THAY CHO CONFIRM) ================= -->
+    <div id="confirm-dialog" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="w-14 h-14 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-2xl mx-auto mb-3 border border-rose-500/30">
+                <i class="fa-solid fa-rotate-left"></i>
+            </div>
+            <h3 id="cd-title" class="font-display font-bold text-lg text-white mb-1">Xác nhận hoàn thẻ?</h3>
+            <p id="cd-desc" class="text-xs text-slate-300 mb-5 leading-relaxed">Học sinh đã sử dụng xong đặc quyền này và trả thẻ về kho?</p>
+            <div class="flex gap-2.5">
+                <button id="cd-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Hủy bỏ</button>
+                <button id="cd-ok" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs">Hoàn thẻ ngay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST THÔNG BÁO -->
+    <div id="toast-box" class="no-print fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-cyan-500/60 text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 text-xs font-bold transition-all duration-300 opacity-0 -translate-y-8 pointer-events-none">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toast-msg">Thông báo</span>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. THÔNG TIN XÁC THỰC TÀI KHOẢN GIÁO VIÊN & LƯU TRỮ DỮ LIỆU
+         * ============================================================================
+         */
+        const TEACHER_AUTH = {
+            username: "tuongcute",
+            password: "Tuong0602@aA"
+        };
+
+        const STORAGE_KEY = "it_superpower_qr_registry_v1";
+        const SESSION_AUTH_KEY = "it_superpower_teacher_session";
+
+        let appState = {
+            isTeacher: false,
+            // Bản đồ lưu chủ sở hữu hiện tại của từng mã thẻ:
+            // { "IT-BL-01": { studentName: "Nguyễn Minh Anh", studentClass: "5A1", assignedAt: "28/11/2026 08:30", token: "SP-8942" } }
+            registry: {},
+            selectedCode: null,
+            catalogFilter: "ALL",
+            currentTab: "verify"
+        };
+
+        // Nạp dữ liệu từ LocalStorage & Kiểm tra tham số URL (?card=IT-BL-01) khi quét bằng camera mặc định điện thoại
+        function loadAppState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === "object") {
+                        appState.registry = parsed;
+                    }
+                }
+                if (sessionStorage.getItem(SESSION_AUTH_KEY) === "true") {
+                    appState.isTeacher = true;
+                }
+            } catch (e) {
+                console.warn("Lỗi đọc dữ liệu:", e);
+            }
+        }
+
+        function saveAppState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.registry));
+            } catch (e) {
+                console.warn("Lỗi lưu dữ liệu:", e);
+            }
+            updateCounters();
+        }
+
+        function generateAntiFakeToken() {
+            return "SEC-" + Math.floor(100000 + Math.random() * 900000);
+        }
+
+        /**
+         * ============================================================================
+         * 2. BỘ DỮ LIỆU 40 THẺ ĐẶC QUYỀN IT SUPERPOWER CARDS & MINH HỌA VECTOR
+         * ============================================================================
+         */
+        const SVG_ARTS = {
+            turboBot: `<svg viewBox="0 0 160 110" class="w-full h-full"><circle cx="80" cy="55" r="46" fill="#38bdf8" fill-opacity="0.22"/><rect x="52" y="34" width="56" height="44" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/><rect x="60" y="42" width="40" height="22" rx="6" fill="#0f172a"/><circle cx="71" cy="53" r="4.5" fill="#38bdf8"/><circle cx="89" cy="53" r="4.5" fill="#38bdf8"/><path d="M76 58 Q80 62 84 58" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="80" y1="34" x2="80" y2="20" stroke="#0284c7" stroke-width="3"/><polygon points="83,10 74,22 81,22 77,32 88,19 81,19" fill="#facc15"/><path d="M52 48 L34 40 L38 64 L52 62 Z" fill="#38bdf8"/><path d="M108 48 L126 40 L122 64 L108 62 Z" fill="#38bdf8"/><path d="M64 78 L58 95 L72 86 L80 98 L88 86 L102 95 L96 78 Z" fill="#fb923c"/></svg>`,
+            cyberShield: `<svg viewBox="0 0 160 110" class="w-full h-full"><circle cx="80" cy="55" r="45" fill="#0ea5e9" fill-opacity="0.2"/><path d="M80 14 L118 28 V54 C118 78 100 92 80 99 C60 92 42 78 42 54 V28 Z" fill="#0284c7" stroke="#bae6fd" stroke-width="3"/><path d="M80 21 L110 33 V53 C110 72 95 84 80 90 C65 84 50 72 50 53 V33 Z" fill="#0f172a"/><path d="M66 54 L76 64 L96 42" stroke="#34d399" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+            bugHunter: `<svg viewBox="0 0 160 110" class="w-full h-full"><circle cx="72" cy="50" r="30" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/><line x1="94" y1="72" x2="122" y2="96" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/><ellipse cx="72" cy="52" rx="12" ry="14" fill="#f43f5e"/><circle cx="72" cy="37" r="7" fill="#fda4af"/><line x1="56" y1="46" x2="88" y2="46" stroke="#ffe4e6" stroke-width="2"/><line x1="55" y1="54" x2="89" y2="54" stroke="#ffe4e6" stroke-width="2"/></svg>`,
+            timeWarp: `<svg viewBox="0 0 160 110" class="w-full h-full"><circle cx="80" cy="56" r="36" fill="#0f172a" stroke="#38bdf8" stroke-width="4"/><rect x="74" y="12" width="12" height="7" rx="2" fill="#38bdf8"/><line x1="80" y1="56" x2="80" y2="36" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/><line x1="80" y1="56" x2="96" y2="56" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/><circle cx="80" cy="56" r="4" fill="#ffffff"/></svg>`,
+            aiBrain: `<svg viewBox="0 0 160 110" class="w-full h-full"><rect x="48" y="24" width="64" height="62" rx="14" fill="#1e1b4b" stroke="#60a5fa" stroke-width="3"/><path d="M36 38 H48 M36 55 H48 M36 72 H48 M112 38 H124 M112 55 H124 M112 72 H124 M64 14 V24 M80 14 V24 M96 14 V24 M64 86 V96 M80 86 V96 M96 86 V96" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/><circle cx="80" cy="55" r="18" fill="#2563eb" stroke="#bfdbfe" stroke-width="2"/><text x="80" y="60" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="bold" font-size="15">AI</text></svg>`,
+            portalGate: `<svg viewBox="0 0 160 110" class="w-full h-full"><ellipse cx="80" cy="55" rx="44" ry="38" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="8 4"/><ellipse cx="80" cy="55" rx="32" ry="27" fill="#0c4a6e" stroke="#7dd3fc" stroke-width="2.5"/><polygon points="80,32 84,46 98,46 87,55 91,68 80,60 69,68 73,55 62,46 76,46" fill="#fef08a"/></svg>`,
+            wizardHelper: `<svg viewBox="0 0 160 110" class="w-full h-full"><polygon points="80,12 46,52 114,52" fill="#7e22ce" stroke="#e9d5ff" stroke-width="2.5"/><ellipse cx="80" cy="52" rx="44" ry="9" fill="#6b21a8" stroke="#e9d5ff" stroke-width="2"/><polygon points="80,26 83,33 90,33 84,38 86,44 80,40 74,44 76,38 70,33 77,33" fill="#fde047"/><circle cx="72" cy="74" r="13" fill="#fef08a" stroke="#eab308" stroke-width="2"/><rect x="67" y="86" width="10" height="6" rx="2" fill="#94a3b8"/></svg>`,
+            teamWalkie: `<svg viewBox="0 0 160 110" class="w-full h-full"><rect x="38" y="32" width="32" height="54" rx="7" fill="#6b21a8" stroke="#e9d5ff" stroke-width="2.5"/><line x1="46" y1="32" x2="46" y2="16" stroke="#d8b4fe" stroke-width="3"/><rect x="90" y="32" width="32" height="54" rx="7" fill="#7e22ce" stroke="#e9d5ff" stroke-width="2.5"/><line x1="114" y1="32" x2="114" y2="16" stroke="#d8b4fe" stroke-width="3"/><path d="M68 24 Q80 14 92 24" stroke="#f0abfc" stroke-width="2.5" fill="none"/><path d="M74 64 L80 58 L86 64 L80 70 Z" fill="#fde047"/></svg>`,
+            cloudRescue: `<svg viewBox="0 0 160 110" class="w-full h-full"><path d="M46 72 H114 C126 72 134 63 134 52 C134 42 126 34 116 33 C112 20 99 12 85 14 C72 15 62 24 60 36 C48 37 38 46 38 56 C38 65 42 72 46 72 Z" fill="#9333ea" stroke="#f3e8ff" stroke-width="3"/><path d="M92 56 C92 44 74 42 68 50 L62 44 V60 H78 L72 54 C76 49 86 50 86 56" fill="#fde047"/></svg>`,
+            powerBattery: `<svg viewBox="0 0 160 110" class="w-full h-full"><rect x="44" y="34" width="68" height="42" rx="8" fill="#1e1b4b" stroke="#c084fc" stroke-width="3.5"/><rect x="112" y="46" width="8" height="18" rx="3" fill="#c084fc"/><rect x="51" y="41" width="16" height="28" rx="3" fill="#a855f7"/><rect x="70" y="41" width="16" height="28" rx="3" fill="#c084fc"/><rect x="89" y="41" width="16" height="28" rx="3" fill="#e879f9"/><polygon points="83,22 69,54 79,54 74,86 93,50 82,50" fill="#fde047"/></svg>`,
+            goldTrophy: `<svg viewBox="0 0 160 110" class="w-full h-full"><path d="M56 24 H104 V46 C104 62 93 72 80 72 C67 72 56 62 56 46 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="2.5"/><path d="M56 30 H42 C38 30 38 48 56 50" fill="none" stroke="#f59e0b" stroke-width="4"/><path d="M104 30 H118 C122 30 122 48 104 50" fill="none" stroke="#f59e0b" stroke-width="4"/><rect x="74" y="72" width="12" height="14" fill="#d97706"/><rect x="60" y="86" width="40" height="10" rx="3" fill="#b45309"/><polygon points="80,34 83,42 92,42 85,47 88,55 80,50 72,55 75,47 68,42 77,42" fill="#ffffff"/></svg>`,
+            cyberCrown: `<svg viewBox="0 0 160 110" class="w-full h-full"><polygon points="34,76 42,34 64,54 80,24 96,54 118,34 126,76" fill="#f59e0b" stroke="#fef08a" stroke-width="3"/><rect x="34" y="76" width="92" height="12" rx="4" fill="#d97706"/><circle cx="80" cy="19" r="6" fill="#38bdf8"/><circle cx="80" cy="62" r="6" fill="#f43f5e"/></svg>`,
+            goldMedal: `<svg viewBox="0 0 160 110" class="w-full h-full"><polygon points="56,14 72,14 82,44 68,44" fill="#ef4444"/><polygon points="104,14 88,14 78,44 92,44" fill="#3b82f6"/><circle cx="80" cy="64" r="28" fill="#fbbf24" stroke="#fef08a" stroke-width="3"/><text x="80" y="70" text-anchor="middle" fill="#78350f" font-family="monospace" font-weight="900" font-size="18">&lt;/&gt;</text></svg>`,
+            megaPhone: `<svg viewBox="0 0 160 110" class="w-full h-full"><polygon points="44,48 98,24 98,84 44,62" fill="#f59e0b" stroke="#fef08a" stroke-width="2.5"/><rect x="34" y="46" width="14" height="18" rx="4" fill="#b45309"/><path d="M108 38 Q122 54 108 70" stroke="#fde047" stroke-width="3.5" fill="none"/><path d="M118 28 Q138 54 118 80" stroke="#fef08a" stroke-width="3" fill="none"/></svg>`,
+            pixelPalette: `<svg viewBox="0 0 160 110" class="w-full h-full"><path d="M80 18 C50 18 32 36 32 56 C32 76 48 90 66 90 C73 90 76 85 76 80 C76 76 74 73 74 70 C74 65 78 62 84 62 H96 C114 62 128 50 128 38 C128 25 106 18 80 18 Z" fill="#f472b6" stroke="#fbcfe8" stroke-width="2.5"/><circle cx="56" cy="44" r="6" fill="#38bdf8"/><circle cx="76" cy="34" r="6" fill="#facc15"/><circle cx="98" cy="38" r="6" fill="#4ade80"/><circle cx="52" cy="64" r="6" fill="#a855f7"/></svg>`,
+            ideaRocket: `<svg viewBox="0 0 160 110" class="w-full h-full"><path d="M80 14 C96 30 100 54 96 74 H64 C60 54 64 30 80 14 Z" fill="#fdf2f8" stroke="#ec4899" stroke-width="3"/><circle cx="80" cy="50" r="10" fill="#38bdf8"/><polygon points="64,60 46,78 64,74" fill="#db2777"/><polygon points="96,60 114,78 96,74" fill="#db2777"/><path d="M70 74 L66 94 L80 84 L94 94 L90 74 Z" fill="#facc15"/></svg>`,
+            gameController: `<svg viewBox="0 0 160 110" class="w-full h-full"><rect x="34" y="34" width="92" height="44" rx="22" fill="#be185d" stroke="#fbcfe8" stroke-width="3"/><rect x="52" y="46" width="8" height="20" rx="2" fill="#fdf2f8"/><rect x="46" y="52" width="20" height="8" rx="2" fill="#fdf2f8"/><circle cx="104" cy="48" r="4.5" fill="#facc15"/><circle cx="113" cy="56" r="4.5" fill="#38bdf8"/><circle cx="104" cy="64" r="4.5" fill="#4ade80"/><circle cx="95" cy="56" r="4.5" fill="#f43f5e"/></svg>`,
+            magicWand: `<svg viewBox="0 0 160 110" class="w-full h-full"><line x1="42" y1="88" x2="104" y2="26" stroke="#fbcfe8" stroke-width="7" stroke-linecap="round"/><polygon points="108,12 112,22 122,22 114,28 117,38 108,32 99,38 102,28 94,22 104,22" fill="#fde047"/></svg>`
+        };
+
+        const CARDS_DATA = [
+            // HỆ XANH DƯƠNG: QUYỀN LỰC HỌC TẬP (10 THẺ)
+            { code: "IT-BL-01", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "TĂNG TỐC XỬ LÝ", rarity: "Thường", art: SVG_ARTS.turboBot, desc: "Được ưu tiên kiểm tra bài thực hành sớm hơn 5 phút để nhận điểm cộng hoàn thành nhanh.", cond: "Sử dụng trong giờ thực hành tại phòng máy." },
+            { code: "IT-BL-02", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "KHIÊN BẢO VỆ LỖI NHỎ", rarity: "Hiếm", art: SVG_ARTS.cyberShield, desc: "Miễn trừ 1 lỗi thao tác nhỏ (quên đặt tên tệp, sai phông chữ) khi chấm bài thực hành.", cond: "Áp dụng 1 lần cho bài thực hành thường xuyên." },
+            { code: "IT-BL-03", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "GIA HẠN THỜI GIAN", rarity: "Hiếm", art: SVG_ARTS.timeWarp, desc: "Được cộng thêm 5 phút hoàn thiện sản phẩm sau khi hết giờ làm bài chung của cả lớp.", cond: "Không áp dụng cho bài kiểm tra định kỳ." },
+            { code: "IT-BL-04", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "CỔNG DỊCH CHUYỂN CHỖ NGỒI", rarity: "Thường", art: SVG_ARTS.portalGate, desc: "Được quyền chọn vị trí máy tính yêu thích trong phòng máy trong suốt 1 buổi học.", cond: "Kích hoạt đầu giờ, không tranh máy của bạn." },
+            { code: "IT-BL-05", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "BỘ LỌC LÝ THUYẾT", rarity: "Siêu hiếm", art: SVG_ARTS.aiBrain, desc: "Được loại bỏ 2 phương án nhiễu trong 1 câu hỏi trắc nghiệm ôn tập hoặc trò chơi Quiz.", cond: "Dùng trong phần khởi động hoặc củng cố bài." },
+            { code: "IT-BL-06", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "NHÂN ĐÔI ĐIỂM PHÁT BIỂU", rarity: "Hiếm", art: SVG_ARTS.turboBot, desc: "Khi trả lời đúng câu hỏi xây dựng bài, em nhận được gấp đôi dấu cộng tích cực trong tiết học.", cond: "Kích hoạt trước khi giơ tay trả lời câu hỏi." },
+            { code: "IT-BL-07", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "LÀM LẠI THỬ THÁCH", rarity: "Siêu hiếm", art: SVG_ARTS.bugHunter, desc: "Được phép nộp lại phiên bản nâng cấp của bài thực hành để lấy điểm cao hơn vào tiết sau.", cond: "Nộp lại trong vòng 1 tuần kể từ ngày chấm." },
+            { code: "IT-BL-08", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "ĐẶC QUYỀN CHỌN ĐỀ TÀI", rarity: "Thường", art: SVG_ARTS.portalGate, desc: "Được ưu tiên chọn trước chủ đề hoặc bài tập trong danh sách nhiệm vụ thực hành của lớp.", cond: "Sử dụng khi giáo viên giao bài tập theo nhóm/cá nhân." },
+            { code: "IT-BL-09", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "TÀI LIỆU MẬT MÃ", rarity: "Hiếm", art: SVG_ARTS.cyberShield, desc: "Được xem phiếu tóm tắt công thức / khối lệnh mẫu trong 2 phút khi đang làm bài luyện tập.", cond: "Chỉ dùng trong tiết luyện tập kỹ năng." },
+            { code: "IT-BL-10", category: "BLUE", catName: "QUYỀN LỰC HỌC TẬP", title: "SIÊU TRÍ TUỆ THUẬT TOÁN", rarity: "Huyền thoại", art: SVG_ARTS.aiBrain, desc: "Quy đổi trực tiếp thành +1 điểm khuyến khích vào cột điểm kiểm tra thường xuyên (miệng/15p).", cond: "Giáo viên ký xác nhận và thu hồi thẻ sau khi dùng." },
+
+            // HỆ TÍM: QUYỀN TRỢ GIÚP (10 THẺ)
+            { code: "IT-PU-01", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "TÍN HIỆU SOS GIÁO VIÊN", rarity: "Thường", art: SVG_ARTS.wizardHelper, desc: "Được giáo viên đến tận máy hướng dẫn gỡ rối trực tiếp 1-1 trong vòng 2 phút.", cond: "Giơ thẻ lên cao khi gặp lỗi khó giải quyết." },
+            { code: "IT-PU-02", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "KẾT NỐI ĐỒNG ĐỘI", rarity: "Thường", art: SVG_ARTS.teamWalkie, desc: "Được phép hội ý nhỏ với 1 người bạn bên cạnh trong 90 giây để tìm ra cách giải bài.", cond: "Trao đổi văn minh, không làm ồn phòng máy." },
+            { code: "IT-PU-03", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "PHÉP THUẬT CTRL + Z", rarity: "Hiếm", art: SVG_ARTS.cloudRescue, desc: "Được giáo viên hỗ trợ khôi phục tệp bị xóa nhầm hoặc mở lại thao tác lỡ làm hỏng.", cond: "Sử dụng ngay khi gặp sự cố thao tác trên tệp." },
+            { code: "IT-PU-04", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "THỢ SĂN BUG CHUYÊN NGHIỆP", rarity: "Hiếm", art: SVG_ARTS.bugHunter, desc: "Giáo viên sẽ chỉ ra chính xác dòng lệnh hoặc vị trí đang bị lỗi, em tự tay sửa lại.", cond: "Dùng trong các tiết lập trình Scratch / Python." },
+            { code: "IT-PU-05", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "GỢI Ý TỪ KHÓA VÀNG", rarity: "Thường", art: SVG_ARTS.wizardHelper, desc: "Nhận 1 từ khóa hoặc tên công cụ/hàm quan trọng từ giáo viên khi đang bí ý tưởng.", cond: "Áp dụng cho cả bài lý thuyết và thực hành." },
+            { code: "IT-PU-06", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "TRẠM SẠC NĂNG LƯỢNG", rarity: "Hiếm", art: SVG_ARTS.powerBattery, desc: "Được mời 1 'Chuyên gia nhí' trong lớp sang máy mình để hướng dẫn cách làm (không làm hộ).", cond: "Có sự đồng ý của giáo viên và bạn được mời." },
+            { code: "IT-PU-07", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "CHUYỂN GIAO NHIỆM VỤ", rarity: "Thường", art: SVG_ARTS.teamWalkie, desc: "Được quyền chuyển câu hỏi kiểm tra bài cũ sang cho 1 bạn xung phong khác trả lời giúp.", cond: "Em vẫn cần nhắc lại ý chính sau khi bạn kia trả lời." },
+            { code: "IT-PU-08", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "BẢN ĐỒ HƯỚNG DẪN", rarity: "Siêu hiếm", art: SVG_ARTS.cloudRescue, desc: "Được nhận sơ đồ các bước thực hiện chi tiết (Checklist) cho bài thực hành tổng hợp.", cond: "Dùng trong các tiết dự án hoặc thực hành lớn." },
+            { code: "IT-PU-09", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "CỨU HỘ KỸ THUẬT CẤP TỐC", rarity: "Siêu hiếm", art: SVG_ARTS.powerBattery, desc: "Nếu máy tính bị treo/lỗi phần mềm giữa giờ, em được đổi máy và bảo lưu toàn bộ thời gian làm bài.", cond: "Báo ngay cho giáo viên kiểm tra tình trạng máy." },
+            { code: "IT-PU-10", category: "PURPLE", catName: "QUYỀN TRỢ GIÚP", title: "TRIỆU HỒI SƯ PHỤ AI", rarity: "Huyền thoại", art: SVG_ARTS.wizardHelper, desc: "Được sử dụng trợ lý AI (dưới sự giám sát của GV) để tra cứu ý tưởng hoặc tối ưu hóa dự án.", cond: "Không sao chép nguyên văn, phải hiểu cách làm." },
+
+            // HỆ VÀNG: QUYỀN VINH DANH (10 THẺ)
+            { code: "IT-GO-01", category: "GOLD", catName: "QUYỀN VINH DANH", title: "TRỢ GIẢNG TIN HỌC NHÍ", rarity: "Hiếm", art: SVG_ARTS.goldMedal, desc: "Được đeo thẻ Trợ giảng, đi hỗ trợ các bạn gặp khó khăn trong tiết học và nhận điểm cộng.", cond: "Hoàn thành xuất sắc bài thực hành của mình trước." },
+            { code: "IT-GO-02", category: "GOLD", catName: "QUYỀN VINH DANH", title: "TRIỂN LÃM TRÊN MÀN HÌNH CHÍNH", rarity: "Hiếm", art: SVG_ARTS.megaPhone, desc: "Sản phẩm của em được chiếu lên màn hình máy chiếu lớn để cả lớp chiêm ngưỡng và học tập.", cond: "Dùng cho sản phẩm thiết kế, trình chiếu, lập trình." },
+            { code: "IT-GO-03", category: "GOLD", catName: "QUYỀN VINH DANH", title: "ĐỘI TRƯỞNG ĐỘI CÔNG NGHỆ", rarity: "Thường", art: SVG_ARTS.cyberCrown, desc: "Được quyền làm nhóm trưởng, phân công nhiệm vụ và đặt tên cho đội trong trò chơi/dự án nhóm.", cond: "Kích hoạt khi lớp chia nhóm hoạt động." },
+            { code: "IT-GO-04", category: "GOLD", catName: "QUYỀN VINH DANH", title: "CHỦ XỊ MINI-GAME", rarity: "Siêu hiếm", art: SVG_ARTS.gameController, desc: "Được quyền điều khiển hoặc chọn bộ câu hỏi ôn tập cho cả lớp chơi trong 5 phút cuối giờ.", cond: "Báo trước cho giáo viên từ đầu tiết học." },
+            { code: "IT-GO-05", category: "GOLD", catName: "QUYỀN VINH DANH", title: "NGÔI SAO TIẾN BỘ", rarity: "Thường", art: SVG_ARTS.goldTrophy, desc: "Ghi nhận sự nỗ lực vượt bậc! Nhận tràng pháo tay vinh danh của cả lớp và 1 dấu sao vào sổ.", cond: "Dành cho học sinh có cố gắng rõ rệt trong tiết." },
+            { code: "IT-GO-06", category: "GOLD", catName: "QUYỀN VINH DANH", title: "ĐẠI SỨ AN TOÀN PHÒNG MÁY", rarity: "Thường", art: SVG_ARTS.cyberShield, desc: "Được giao nhiệm vụ kiểm tra tắt máy, xếp ghế gọn gàng cuối giờ và nhận điểm rèn luyện tốt.", cond: "Thực hiện nghiêm túc nội quy phòng máy tính." },
+            { code: "IT-GO-07", category: "GOLD", catName: "QUYỀN VINH DANH", title: "CHIẾN THẦN GÕ PHÍM", rarity: "Hiếm", art: SVG_ARTS.goldMedal, desc: "Được thách đấu 1 trận so tài gõ phím / thao tác nhanh với 1 bạn bất kỳ trong giờ giải lao.", cond: "Thi đấu vui vẻ, văn minh, giữ gìn bàn phím." },
+            { code: "IT-GO-08", category: "GOLD", catName: "QUYỀN VINH DANH", title: "THƯ KÝ CÔNG NGHỆ", rarity: "Thường", art: SVG_ARTS.megaPhone, desc: "Được điều khiển máy tính giáo viên để trình chiếu slide hoặc bấm chuyển câu hỏi cho cả lớp.", cond: "Thực hiện theo đúng hướng dẫn của giáo viên." },
+            { code: "IT-GO-09", category: "GOLD", catName: "QUYỀN VINH DANH", title: "BẢNG VÀNG DANH DỰ", rarity: "Siêu hiếm", art: SVG_ARTS.goldTrophy, desc: "Tên và sản phẩm tiêu biểu của em được vinh danh trên góc bảng tin Tin học của lớp trong 1 tháng.", cond: "Có sản phẩm sáng tạo hoặc thành tích tốt." },
+            { code: "IT-GO-10", category: "GOLD", catName: "QUYỀN VINH DANH", title: "HUYỀN THOẠI IT CỦA THÁNG", rarity: "Huyền thoại", art: SVG_ARTS.cyberCrown, desc: "Nhận Giấy chứng nhận 'IT Superpower' có chữ ký giáo viên cùng phần quà bí mật từ kho báu lớp.", cond: "Thẻ danh giá nhất hệ Vinh danh." },
+
+            // HỆ HỒNG: QUYỀN SÁNG TẠO (10 THẺ)
+            { code: "IT-PI-01", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "PHÁ CÁCH GIAO DIỆN", rarity: "Thường", art: SVG_ARTS.pixelPalette, desc: "Được tự do phối bảng màu, phông chữ và phong cách thiết kế riêng thay vì làm theo khuôn mẫu.", cond: "Vẫn đảm bảo đủ nội dung kiến thức yêu cầu." },
+            { code: "IT-PI-02", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "NHÀ THIẾT KẾ NHÂN VẬT", rarity: "Hiếm", art: SVG_ARTS.magicWand, desc: "Được tự vẽ hoặc nhập nhân vật/hình nền độc quyền của riêng em vào dự án Scratch/PowerPoint.", cond: "Hình ảnh lành mạnh, phù hợp lứa tuổi học sinh." },
+            { code: "IT-PI-03", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "PHÙ THỦY HIỆU ỨNG", rarity: "Thường", art: SVG_ARTS.magicWand, desc: "Được thêm các hiệu ứng chuyển động, âm thanh vui nhộn để bài trình chiếu/game thêm sinh động.", cond: "Âm lượng vừa phải, không gây ảnh hưởng lớp." },
+            { code: "IT-PI-04", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "ĐỀ XUẤT Ý TƯỞNG MỚI", rarity: "Hiếm", art: SVG_ARTS.ideaRocket, desc: "Được đề xuất 1 chủ đề dự án hoặc trò chơi học tập mới để cả lớp cùng thực hiện vào tuần tới.", cond: "Ý tưởng khả thi và gắn với bài học Tin học." },
+            { code: "IT-PI-05", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "DỰ ÁN SONG ĐẤU (CO-OP)", rarity: "Siêu hiếm", art: SVG_ARTS.gameController, desc: "Được phép bắt cặp cùng 1 người bạn để cùng nhau xây dựng chung một dự án sáng tạo lớn.", cond: "Cả 2 thành viên đều phải tham gia thực hiện." },
+            { code: "IT-PI-06", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "BIẾN TẤU THỬ THÁCH", rarity: "Hiếm", art: SVG_ARTS.ideaRocket, desc: "Được phép nâng cấp bài tập cơ bản thành phiên bản mở rộng sáng tạo để nhận điểm thưởng vượt mức.", cond: "Hoàn thành xong phần yêu cầu cơ bản trước." },
+            { code: "IT-PI-07", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "CHUYÊN GIA ĐỒ HỌA PIXEL", rarity: "Thường", art: SVG_ARTS.pixelPalette, desc: "Được sử dụng thêm 5 phút trải nghiệm công cụ vẽ/thiết kế sáng tạo sau khi nộp xong bài chính.", cond: "Đã hoàn thành tốt nhiệm vụ học tập trong tiết." },
+            { code: "IT-PI-08", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "THUYẾT TRÌNH PHONG CÁCH GEN Z", rarity: "Hiếm", art: SVG_ARTS.megaPhone, desc: "Được trình bày sản phẩm theo cách sáng tạo (kể chuyện, đóng vai, phỏng vấn) để lấy điểm cộng.", cond: "Thời lượng trình bày tối đa 3 phút." },
+            { code: "IT-PI-09", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "NHÀ SÁNG TẠO NỘI DUNG SỐ", rarity: "Siêu hiếm", art: SVG_ARTS.gameController, desc: "Được quyền tạo 1 minigame/câu đố nhỏ bằng Scratch hoặc Kahoot để thử thách ngược lại giáo viên!", cond: "Chuẩn bị sẵn sản phẩm và đăng ký trước tiết học." },
+            { code: "IT-PI-10", category: "PINK", catName: "QUYỀN SÁNG TẠO", title: "KIẾN TRÚC SƯ VŨ TRỤ SỐ", rarity: "Huyền thoại", art: SVG_ARTS.ideaRocket, desc: "Được tự thiết kế 1 thẻ đặc quyền mới của riêng em để giáo viên in và đưa vào bộ thẻ của lớp!", cond: "Đặc quyền tối thượng của hệ Sáng tạo." }
+        ];
+
+        const THEME_STYLES = {
+            BLUE: {
+                borderOuter: "bg-gradient-to-b from-cyan-400 via-blue-600 to-indigo-900",
+                cardBg: "bg-gradient-to-b from-slate-900 via-blue-950 to-slate-950",
+                headerBg: "bg-gradient-to-r from-blue-600 to-cyan-500",
+                artFrame: "border-cyan-400/70 bg-gradient-to-b from-blue-900/90 to-slate-900",
+                badgeBg: "bg-blue-500/30 text-cyan-200 border-cyan-400/50",
+                descBox: "bg-blue-950/70 border-blue-500/40",
+                condText: "text-cyan-300",
+                icon: "fa-bolt"
+            },
+            PURPLE: {
+                borderOuter: "bg-gradient-to-b from-fuchsia-400 via-purple-600 to-indigo-950",
+                cardBg: "bg-gradient-to-b from-slate-900 via-purple-950 to-slate-950",
+                headerBg: "bg-gradient-to-r from-purple-600 to-fuchsia-500",
+                artFrame: "border-fuchsia-400/70 bg-gradient-to-b from-purple-900/90 to-slate-900",
+                badgeBg: "bg-purple-500/30 text-fuchsia-200 border-fuchsia-400/50",
+                descBox: "bg-purple-950/70 border-purple-500/40",
+                condText: "text-fuchsia-300",
+                icon: "fa-wand-sparkles"
+            },
+            GOLD: {
+                borderOuter: "bg-gradient-to-b from-yellow-300 via-amber-500 to-orange-800",
+                cardBg: "bg-gradient-to-b from-stone-900 via-amber-950 to-stone-950",
+                headerBg: "bg-gradient-to-r from-amber-500 to-yellow-500",
+                artFrame: "border-yellow-300/80 bg-gradient-to-b from-amber-900/90 to-stone-900",
+                badgeBg: "bg-amber-500/30 text-yellow-200 border-yellow-400/50",
+                descBox: "bg-amber-950/70 border-amber-500/40",
+                condText: "text-amber-300",
+                icon: "fa-crown"
+            },
+            PINK: {
+                borderOuter: "bg-gradient-to-b from-pink-300 via-pink-600 to-rose-950",
+                cardBg: "bg-gradient-to-b from-slate-900 via-pink-950 to-slate-950",
+                headerBg: "bg-gradient-to-r from-pink-600 to-rose-500",
+                artFrame: "border-pink-400/70 bg-gradient-to-b from-pink-900/90 to-slate-900",
+                badgeBg: "bg-pink-500/30 text-pink-200 border-pink-400/50",
+                descBox: "bg-pink-950/70 border-pink-500/40",
+                condText: "text-pink-300",
+                icon: "fa-palette"
+            }
+        };
+
+        const RARITY_STYLES = {
+            "Thường": { stars: "★", badge: "bg-slate-700 text-slate-200 border-slate-400", holo: false },
+            "Hiếm": { stars: "★★", badge: "bg-sky-600 text-white border-sky-300", holo: false },
+            "Siêu hiếm": { stars: "★★★", badge: "bg-gradient-to-r from-purple-600 to-pink-500 text-white border-pink-200", holo: true },
+            "Huyền thoại": { stars: "★★★★", badge: "bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-500 text-slate-950 font-black border-white", holo: true }
+        };
+
+        /**
+         * ============================================================================
+         * 3. TẠO MÃ QR CODE THỰC CHO TỪNG THẺ (ĐỂ IN Ở GÓC TRÁI THẺ)
+         * ============================================================================
+         */
+        function buildCardQrPayload(cardCode) {
+            // Tạo URL hoặc mã định danh chuẩn để khi quét bằng ứng dụng hoặc camera điện thoại đều nhận diện chính xác
+            try {
+                const currentUrl = window.location.href.split('?')[0].split('#')[0];
+                if (currentUrl.startsWith('http')) {
+                    return `${currentUrl}?card=${encodeURIComponent(cardCode)}`;
+                }
+            } catch (e) {}
+            return `ITSP-CARD:${cardCode}`;
+        }
+
+        function generateQrDataUrl(cardCode, size = 120) {
+            try {
+                const qr = new QRious({
+                    value: buildCardQrPayload(cardCode),
+                    size: size,
+                    level: 'M',
+                    background: '#ffffff',
+                    foreground: '#090d16'
+                });
+                return qr.toDataURL();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function parseScannedQrText(rawText) {
+            const cleaned = String(rawText || '').trim();
+            // Trường hợp 1: Quét từ URL (?card=IT-BL-01)
+            const urlMatch = cleaned.match(/[?&]card=([A-Za-z0-9-]+)/i);
+            if (urlMatch) return urlMatch[1].toUpperCase();
+
+            // Trường hợp 2: Quét từ chuỗi định danh ITSP-CARD:IT-BL-01
+            const prefixMatch = cleaned.match(/ITSP-CARD:([A-Za-z0-9-]+)/i);
+            if (prefixMatch) return prefixMatch[1].toUpperCase();
+
+            // Trường hợp 3: Mã trực tiếp IT-XX-00
+            const codeMatch = cleaned.match(/(IT-[A-Z]{2}-\d{2})/i);
+            if (codeMatch) return codeMatch[1].toUpperCase();
+
+            return cleaned.toUpperCase();
+        }
+
+        /**
+         * ============================================================================
+         * 4. QUẢN LÝ ĐĂNG NHẬP GIÁO VIÊN & CHẾ ĐỘ KHÁCH
+         * ============================================================================
+         */
+        function renderAuthHeader() {
+            const area = document.getElementById('auth-status-area');
+            if (appState.isTeacher) {
+                area.innerHTML = `
+                    <span class="px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[11px] font-extrabold flex items-center gap-1.5">
+                        <i class="fa-solid fa-crown"></i> GV: tuongcute
+                    </span>
+                    <button onclick="logoutTeacher()" class="px-3 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-500 text-white font-bold text-xs transition cursor-pointer">
+                        Đăng xuất
+                    </button>
+                `;
+            } else {
+                area.innerHTML = `
+                    <span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-[11px] font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-user"></i> Khách (HS)
+                    </span>
+                    <button onclick="openLoginModal()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow transition cursor-pointer">
+                        <i class="fa-solid fa-key mr-1"></i> GV Đăng nhập
+                    </button>
+                `;
+            }
+        }
+
+        function openLoginModal() {
+            document.getElementById('login-error-msg').classList.add('hidden');
+            document.getElementById('teacher-login-modal').classList.remove('hidden');
+        }
+
+        function closeLoginModal() {
+            document.getElementById('teacher-login-modal').classList.add('hidden');
+        }
+
+        function togglePasswordVisibility() {
+            const pwd = document.getElementById('login-password');
+            const eye = document.getElementById('pwd-eye-icon');
+            if (pwd.type === 'password') {
+                pwd.type = 'text';
+                eye.className = 'fa-solid fa-eye-slash';
+            } else {
+                pwd.type = 'password';
+                eye.className = 'fa-solid fa-eye';
+            }
+        }
+
+        document.getElementById('teacher-login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value;
+
+            if (u === TEACHER_AUTH.username && p === TEACHER_AUTH.password) {
+                appState.isTeacher = true;
+                sessionStorage.setItem(SESSION_AUTH_KEY, "true");
+                closeLoginModal();
+                renderAuthHeader();
+                refreshAllViews();
+                showToast("Đăng nhập Giáo viên thành công!");
+            } else {
+                document.getElementById('login-error-msg').classList.remove('hidden');
+            }
+        });
+
+        function logoutTeacher() {
+            appState.isTeacher = false;
+            sessionStorage.removeItem(SESSION_AUTH_KEY);
+            renderAuthHeader();
+            refreshAllViews();
+            showToast("Đã chuyển sang chế độ Khách (Học sinh).");
+        }
+
+        /**
+         * ============================================================================
+         * 5. QUÉT CAMERA QR CODE TRÊN ĐIỆN THOẠI (HTML5-QRCODE)
+         * ============================================================================
+         */
+        let html5QrScanner = null;
+        let isScanning = false;
+
+        async function toggleQrScanner() {
+            const wrapper = document.getElementById('qr-scanner-wrapper');
+            const label = document.getElementById('btn-camera-label');
+
+            if (isScanning) {
+                await stopQrScanner();
+                return;
+            }
+
+            wrapper.classList.remove('hidden');
+            label.textContent = "Tắt Camera";
+
+            try {
+                html5QrScanner = new Html5Qrcode("qr-reader");
+                await html5QrScanner.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 220, height: 220 } },
+                    (decodedText) => {
+                        const extractedCode = parseScannedQrText(decodedText);
+                        stopQrScanner();
+                        document.getElementById('manual-code-input').value = extractedCode;
+                        lookupCardByCode(extractedCode);
+                    },
+                    () => {}
+                );
+                isScanning = true;
+            } catch (err) {
+                wrapper.classList.add('hidden');
+                label.textContent = "Bật Camera Quét QR";
+                isScanning = false;
+                showToast("Không mở được camera (cần HTTPS hoặc cấp quyền camera). Em có thể nhập mã thẻ bên dưới!", "warn");
+            }
+        }
+
+        async function stopQrScanner() {
+            const wrapper = document.getElementById('qr-scanner-wrapper');
+            const label = document.getElementById('btn-camera-label');
+            if (html5QrScanner && isScanning) {
+                try {
+                    await html5QrScanner.stop();
+                    html5QrScanner.clear();
+                } catch (e) {}
+            }
+            isScanning = false;
+            wrapper.classList.add('hidden');
+            label.textContent = "Bật Camera Quét QR";
+        }
+
+        /**
+         * ============================================================================
+         * 6. TRA CỨU THẺ, CẤP QUYỀN SỞ HỮU & HOÀN THẺ CHỐNG GIẢ MẠO
+         * ============================================================================
+         */
+        function lookupCardByCode(rawCode) {
+            const code = parseScannedQrText(rawCode);
+            if (!code) {
+                showToast("Vui lòng nhập hoặc quét mã thẻ!", "warn");
+                return;
+            }
+
+            const card = CARDS_DATA.find(c => c.code === code);
+            const panel = document.getElementById('scan-result-panel');
+
+            if (!card) {
+                panel.classList.remove('hidden');
+                panel.innerHTML = `
+                    <div class="bg-rose-950/70 border-2 border-rose-500 rounded-3xl p-6 text-center shadow-xl">
+                        <div class="w-14 h-14 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-3xl mx-auto mb-3">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-rose-300">CẢNH BÁO: MÃ THẺ KHÔNG HỢP LỆ!</h3>
+                        <p class="text-xs text-slate-300 mt-1">Không tìm thấy mã <strong class="font-mono text-white">${code}</strong> trong hệ thống IT Superpower Cards. Thẻ này có thể bị làm giả!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            appState.selectedCode = card.code;
+            const holder = appState.registry[card.code];
+            const theme = THEME_STYLES[card.category];
+            const rarity = RARITY_STYLES[card.rarity];
+            const qrImg = generateQrDataUrl(card.code, 110);
+
+            panel.classList.remove('hidden');
+
+            // Trạng thái xác thực chủ sở hữu
+            let ownershipHTML = '';
+            if (holder) {
+                ownershipHTML = `
+                    <div class="bg-emerald-950/70 border-2 border-emerald-400 rounded-2xl p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-black text-[11px] uppercase">
+                                <i class="fa-solid fa-circle-check mr-1"></i> THẺ HỢP LỆ ĐANG SỬ DỤNG
+                            </span>
+                            <span class="font-mono text-[11px] text-emerald-300 font-bold">${holder.token}</span>
+                        </div>
+                        <div class="pt-1">
+                            <div class="text-xs text-emerald-200">Học sinh đang giữ thẻ:</div>
+                            <div class="text-xl sm:text-2xl font-black text-white mt-0.5">${holder.studentName}</div>
+                            <div class="flex flex-wrap items-center gap-3 mt-1 text-xs font-bold text-emerald-300">
+                                <span><i class="fa-solid fa-school mr-1"></i>Lớp: ${holder.studentClass}</span>
+                                <span><i class="fa-regular fa-clock mr-1"></i>Cấp lúc: ${holder.assignedAt}</span>
+                            </div>
+                        </div>
+
+                        ${appState.isTeacher ? `
+                            <div class="pt-3 mt-2 border-t border-emerald-500/30">
+                                <button onclick="confirmReturnCard('${card.code}')" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer">
+                                    <i class="fa-solid fa-rotate-left"></i> HOÀN THẺ (XÓA HỌC SINH ĐÃ SỬ DỤNG)
+                                </button>
+                            </div>
+                        ` : `
+                            <div class="pt-2 text-[11px] text-emerald-200/80 italic">
+                                <i class="fa-solid fa-lock mr-1"></i> Chỉ giáo viên mới có quyền hoàn thẻ sau khi học sinh sử dụng xong.
+                            </div>
+                        `}
+                    </div>
+                `;
+            } else {
+                ownershipHTML = `
+                    <div class="bg-slate-950/90 border-2 border-dashed border-amber-500/50 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center gap-2 text-amber-300 font-extrabold text-sm">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span>THẺ CHƯA CÓ NGƯỜI SỞ HỮU (ĐANG Ở KHO)</span>
+                        </div>
+                        <p class="text-xs text-slate-400">
+                            Hiện chưa có học sinh nào được gán quyền sử dụng lá thẻ này. Nếu ai đó cầm thẻ này mà chưa có tên trên hệ thống thì thẻ chưa có hiệu lực!
+                        </p>
+
+                        ${appState.isTeacher ? `
+                            <form onsubmit="assignCardToStudent(event, '${card.code}')" class="pt-2 border-t border-slate-800 space-y-2.5">
+                                <div class="text-xs font-extrabold text-cyan-300 uppercase">
+                                    <i class="fa-solid fa-user-plus mr-1"></i> Cấp thẻ này cho học sinh:
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <input type="text" id="assign-student-name" required placeholder="Họ và tên học sinh..." class="sm:col-span-2 bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none">
+                                    <input type="text" id="assign-student-class" required placeholder="Lớp (VD: 5A1)" class="bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-sm font-bold text-white uppercase focus:outline-none">
+                                </div>
+                                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer">
+                                    <i class="fa-solid fa-check-double"></i> XÁC NHẬN CẤP THẺ CHO HỌC SINH
+                                </button>
+                            </form>
+                        ` : `
+                            <button onclick="openLoginModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs transition cursor-pointer">
+                                <i class="fa-solid fa-key mr-1"></i> Giáo viên đăng nhập để cập nhật chủ thẻ
+                            </button>
+                        `}
+                    </div>
+                `;
+            }
+
+            panel.innerHTML = `
+                <div class="bg-slate-900 border border-slate-700 rounded-3xl p-4 sm:p-6 shadow-2xl grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                    <!-- Cột trái: Hiển thị thẻ có QR ở góc trên bên trái -->
+                    <div class="md:col-span-5 flex justify-center">
+                        <div class="${theme.borderOuter} p-1.5 rounded-2xl w-64 shadow-xl">
+                            <div class="${theme.cardBg} ${rarity.holo ? 'holo-effect' : ''} rounded-xl p-3 flex flex-col justify-between relative border border-white/15">
+                                <!-- Header có Mã QR ở GÓC TRÁI THẺ -->
+                                <div class="flex items-start justify-between gap-2 z-10">
+                                    <div class="bg-white p-1 rounded-lg shadow shrink-0 flex flex-col items-center">
+                                        <img src="${qrImg}" alt="QR ${card.code}" class="w-11 h-11 block">
+                                        <span class="text-[7px] font-mono font-black text-slate-950 leading-none mt-0.5">${card.code}</span>
+                                    </div>
+                                    <div class="flex flex-col items-end gap-1 flex-1 min-w-0">
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase border ${theme.badgeBg} truncate max-w-full">
+                                            <i class="fa-solid ${theme.icon} mr-0.5"></i>${card.catName}
+                                        </span>
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase border ${rarity.badge}">
+                                            ${rarity.stars} ${card.rarity}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="${theme.headerBg} mt-2 px-2 py-1.5 rounded-lg border border-white/25 z-10">
+                                    <h3 class="font-display font-bold text-xs text-white text-center uppercase">${card.title}</h3>
+                                </div>
+
+                                <div class="my-2 h-24 rounded-xl border ${theme.artFrame} tech-grid-bg flex items-center justify-center z-10">
+                                    <div class="w-32 h-20">${card.art}</div>
+                                </div>
+
+                                <div class="${theme.descBox} border rounded-xl p-2 text-[11px] text-white z-10">
+                                    <p class="leading-snug">${card.desc}</p>
+                                    <p class="text-[10px] ${theme.condText} mt-1.5 pt-1 border-t border-white/15 font-semibold">ĐK: ${card.cond}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cột phải: Thông tin chủ sở hữu & Thao tác giáo viên -->
+                    <div class="md:col-span-7 space-y-4">
+                        <div>
+                            <span class="text-xs font-mono font-bold text-cyan-400">MÃ XÁC THỰC: ${card.code}</span>
+                            <h3 class="font-display font-bold text-xl sm:text-2xl text-white">${card.title}</h3>
+                            <p class="text-xs text-slate-400 mt-1">${card.desc}</p>
+                        </div>
+                        ${ownershipHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        function assignCardToStudent(event, cardCode) {
+            event.preventDefault();
+            if (!appState.isTeacher) return;
+
+            const name = document.getElementById('assign-student-name').value.trim();
+            const cls = document.getElementById('assign-student-class').value.trim().toUpperCase();
+            if (!name || !cls) return;
+
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} • ${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`;
+
+            appState.registry[cardCode] = {
+                studentName: name,
+                studentClass: cls,
+                assignedAt: timeStr,
+                token: generateAntiFakeToken()
+            };
+
+            saveAppState();
+            lookupCardByCode(cardCode);
+            refreshAllViews();
+            showToast(`Đã cấp thẻ ${cardCode} cho em ${name} (${cls})!`);
+        }
+
+        function confirmReturnCard(cardCode) {
+            if (!appState.isTeacher) return;
+            const holder = appState.registry[cardCode];
+            if (!holder) return;
+
+            const dlg = document.getElementById('confirm-dialog');
+            document.getElementById('cd-title').textContent = `Hoàn thẻ ${cardCode}?`;
+            document.getElementById('cd-desc').innerHTML = `Xác nhận em <strong>${holder.studentName} (Lớp ${holder.studentClass})</strong> đã sử dụng xong đặc quyền và xóa tên khỏi thẻ này?`;
+            dlg.classList.remove('hidden');
+
+            document.getElementById('cd-cancel').onclick = () => dlg.classList.add('hidden');
+            document.getElementById('cd-ok').onclick = () => {
+                dlg.classList.add('hidden');
+                delete appState.registry[cardCode];
+                saveAppState();
+                if (appState.selectedCode === cardCode) {
+                    lookupCardByCode(cardCode);
+                }
+                refreshAllViews();
+                showToast(`Đã hoàn thẻ ${cardCode} về kho!`);
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 7. DANH SÁCH THẺ ĐANG SỬ DỤNG & DANH MỤC 40 THẺ
+         * ============================================================================
+         */
+        function updateCounters() {
+            const count = Object.keys(appState.registry).length;
+            document.getElementById('desk-active-count').textContent = count;
+            document.getElementById('mob-active-badge').textContent = count;
+        }
+
+        function renderActiveCardsList() {
+            const container = document.getElementById('active-cards-container');
+            const q = document.getElementById('active-search-input').value.trim().toLowerCase();
+
+            const entries = Object.entries(appState.registry).map(([code, info]) => {
+                const card = CARDS_DATA.find(c => c.code === code);
+                return { code, info, card };
+            }).filter(item => {
+                if (!item.card) return false;
+                if (!q) return true;
+                return item.info.studentName.toLowerCase().includes(q) ||
+                       item.info.studentClass.toLowerCase().includes(q) ||
+                       item.code.toLowerCase().includes(q) ||
+                       item.card.title.toLowerCase().includes(q);
+            });
+
+            if (entries.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-10 text-center text-slate-400 text-sm">
+                        <i class="fa-solid fa-inbox text-4xl text-slate-600 mb-3"></i>
+                        <p>Hiện chưa có học sinh nào đang giữ thẻ đặc quyền.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = entries.map(({ code, info, card }) => `
+                <div class="bg-slate-900 border border-slate-800 hover:border-emerald-500/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 flex flex-col items-center justify-center shrink-0">
+                            <span class="text-[9px] font-mono font-bold">${code}</span>
+                            <i class="fa-solid fa-id-card text-base mt-0.5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-black text-base text-white truncate">${info.studentName}</h4>
+                                <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[11px] font-extrabold shrink-0">
+                                    Lớp ${info.studentClass}
+                                </span>
+                            </div>
+                            <p class="text-xs font-bold text-amber-300 truncate mt-0.5">
+                                <i class="fa-solid fa-sparkles mr-1"></i>${card.title}
+                            </p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">
+                                Cấp lúc: ${info.assignedAt} • Mã bảo mật: <span class="font-mono text-emerald-400">${info.token}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0 ml-auto">
+                        <button onclick="switchTab('verify'); lookupCardByCode('${code}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white font-bold text-xs transition cursor-pointer">
+                            Chi tiết
+                        </button>
+                        ${appState.isTeacher ? `
+                            <button onclick="confirmReturnCard('${code}')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow transition cursor-pointer">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Hoàn thẻ
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setCatalogFilter(cat) {
+            appState.catalogFilter = cat;
+            document.querySelectorAll('.cat-btn').forEach(b => {
+                b.classList.toggle('ring-2', b.dataset.cat === cat);
+                b.classList.toggle('ring-cyan-400', b.dataset.cat === cat);
+            });
+            renderCatalogGrid();
+        }
+
+        function renderCatalogGrid() {
+            const grid = document.getElementById('catalog-grid');
+            const list = CARDS_DATA.filter(c => appState.catalogFilter === 'ALL' || c.category === appState.catalogFilter);
+
+            grid.innerHTML = list.map(card => {
+                const holder = appState.registry[card.code];
+                const theme = THEME_STYLES[card.category];
+                return `
+                <div onclick="switchTab('verify'); lookupCardByCode('${card.code}')" class="bg-slate-900 border border-slate-800 hover:border-cyan-400/60 rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-xl ${theme.headerBg} text-white flex items-center justify-center text-lg shrink-0 shadow">
+                            <i class="fa-solid ${theme.icon}"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-mono font-bold text-cyan-400">${card.code}</span>
+                                <span class="text-[10px] text-slate-400">• ${card.rarity}</span>
+                            </div>
+                            <h4 class="font-display font-bold text-sm text-white truncate">${card.title}</h4>
+                            ${holder
+                                ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold truncate max-w-full">Đang dùng: ${holder.studentName} (${holder.studentClass})</span>`
+                                : `<span class="inline-block mt-1 text-[10px] text-slate-500">Chưa có người sử dụng</span>`
+                            }
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-600 text-xs"></i>
+                </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * ============================================================================
+         * 8. RENDER BẢN IN A4 TRỌN BỘ THẺ VỚI MÃ QR CODE THỰC Ở GÓC TRÁI THẺ
+         * ============================================================================
+         */
+        function createPrintableCardWithLeftQR(card) {
+            const theme = THEME_STYLES[card.category];
+            const rarity = RARITY_STYLES[card.rarity] || RARITY_STYLES["Thường"];
+            const qrDataUrl = generateQrDataUrl(card.code, 130);
+            const titleSize = card.title.length > 22 ? "text-[10px]" : (card.title.length > 17 ? "text-[11px]" : "text-[12px]");
+
+            return `
+            <div class="tcg-card-print ${theme.borderOuter} p-[2.2mm] flex flex-col justify-between">
+                <div class="${theme.cardBg} w-full h-full rounded-[2.2mm] p-[2mm] flex flex-col justify-between relative overflow-hidden border border-white/15">
+                    
+                    <!-- HÀNG TRÊN CÙNG: MÃ QR CODE NẰM Ở GÓC TRÊN BÊN TRÁI THẺ -->
+                    <div class="flex items-start justify-between gap-1.5 z-10">
+                        <!-- Khung QR Code góc trái -->
+                        <div class="bg-white p-[1mm] rounded-[1.4mm] shadow-md shrink-0 flex flex-col items-center border border-slate-300">
+                            <img src="${qrDataUrl}" alt="QR ${card.code}" class="w-[11mm] h-[11mm] block">
+                            <span class="text-[6px] font-mono font-black text-slate-950 leading-none mt-[0.5mm]">${card.code}</span>
+                        </div>
+
+                        <!-- Cột phải: Hệ thẻ, Độ hiếm & Tên đặc quyền -->
+                        <div class="flex-1 min-w-0 flex flex-col justify-between h-full">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="px-1 py-[1px] rounded text-[6.5px] font-extrabold uppercase border ${theme.badgeBg} truncate">
+                                    ${card.catName}
+                                </span>
+                                <span class="px-1 py-[1px] rounded text-[6.5px] font-bold uppercase border ${rarity.badge} shrink-0">
+                                    ${rarity.stars}
+                                </span>
+                            </div>
+
+                            <div class="${theme.headerBg} mt-[1.2mm] px-1.5 py-[2.5px] rounded-[1.4mm] border border-white/25">
+                                <h3 class="font-display font-bold ${titleSize} text-white text-center uppercase tracking-tight leading-tight">
+                                    ${card.title}
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KHUNG HÌNH MINH HỌA 2D VECTOR -->
+                    <div class="relative my-[1.4mm] h-[25mm] w-full rounded-[1.8mm] border-[1.5px] ${theme.artFrame} tech-grid-bg flex items-center justify-center overflow-hidden z-10">
+                        <div class="w-[40mm] h-[23mm] flex items-center justify-center">
+                            ${card.art}
+                        </div>
+                    </div>
+
+                    <!-- MÔ TẢ QUYỀN LỢI & ĐIỀU KIỆN SỬ DỤNG -->
+                    <div class="${theme.descBox} border rounded-[1.8mm] p-[1.7mm] flex-1 flex flex-col justify-between z-10">
+                        <div>
+                            <p class="text-[8.4px] text-white font-medium leading-[1.26] tracking-tight">
+                                ${card.desc}
+                            </p>
+                        </div>
+                        <div class="mt-[1mm] pt-[1mm] border-t border-white/15">
+                            <p class="text-[7.2px] ${theme.condText} leading-[1.18] font-semibold">
+                                <i class="fa-solid fa-circle-info mr-0.5"></i>ĐK: ${card.cond}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- FOOTER -->
+                    <div class="mt-[1mm] flex items-center justify-between text-[6.5px] text-slate-400 font-mono z-10 px-0.5">
+                        <span class="text-cyan-300 font-bold">QUÉT QR XÁC THỰC CHỦ THẺ</span>
+                        <span class="font-display font-bold text-white/80">IT SUPERPOWER</span>
+                    </div>
+
+                </div>
+            </div>
+            `;
+        }
+
+        function renderPrintSheets() {
+            const cat = document.getElementById('print-cat-select').value;
+            const filtered = CARDS_DATA.filter(c => cat === 'ALL' || c.category === cat);
+            const container = document.getElementById('print-view-section');
+
+            const perPage = 9;
+            const totalPages = Math.ceil(filtered.length / perPage);
+            let html = '';
+
+            for (let p = 0; p < totalPages; p++) {
+                const slice = filtered.slice(p * perPage, (p + 1) * perPage);
+                html += `
+                <div class="a4-sheet flex flex-col justify-between">
+                    <div class="flex items-center justify-between text-[9px] text-slate-500 border-b border-slate-200 pb-1 mb-1 px-1">
+                        <span class="font-bold text-slate-800">IT SUPERPOWER CARDS (PHIÊN BẢN QR CODE XÁC THỰC)</span>
+                        <span>Trang ${p + 1} / ${totalPages} • Cắt theo nét đứt (63×88mm)</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-x-[2mm] gap-y-[1.5mm] place-items-center my-auto">
+                        ${slice.map(card => `
+                            <div class="cut-slot">
+                                ${createPrintableCardWithLeftQR(card)}
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="flex items-center justify-between text-[8.5px] text-slate-400 border-t border-slate-200 pt-1 mt-1 px-1">
+                        <span>Quét mã QR ở góc trái thẻ để kiểm tra học sinh sở hữu hợp lệ</span>
+                        <span>Giấy in khuyên dùng: 250–300gsm • Ép plastic 65×90mm</span>
+                    </div>
+                </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        /**
+         * ============================================================================
+         * 9. ĐIỀU HƯỚNG TAB & KHỞI CHẠY
+         * ============================================================================
+         */
+        function switchTab(tab) {
+            if (isScanning && tab !== 'verify') {
+                stopQrScanner();
+            }
+            appState.currentTab = tab;
+
+            ['verify', 'active', 'catalog', 'print'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+
+                const dBtn = document.getElementById(`desk-tab-${t}`);
+                if (dBtn) {
+                    dBtn.className = t === tab
+                        ? "px-4 py-2 rounded-xl bg-cyan-600 text-white font-extrabold text-xs flex items-center gap-2 transition cursor-pointer"
+                        : "px-4 py-2 rounded-xl text-slate-300 hover:bg-slate-800 font-bold text-xs flex items-center gap-2 transition cursor-pointer";
+                }
+
+                const mBtn = document.getElementById(`mob-tab-${t}`);
+                if (mBtn) {
+                    mBtn.className = t === tab
+                        ? "flex flex-col items-center justify-center py-1 text-cyan-400 font-extrabold text-[10px] gap-1 relative"
+                        : "flex flex-col items-center justify-center py-1 text-slate-400 font-bold text-[10px] gap-1 relative";
+                }
+            });
+
+            if (tab === 'print') renderPrintSheets();
+            if (tab === 'active') renderActiveCardsList();
+            if (tab === 'catalog') renderCatalogGrid();
+        }
+
+        function refreshAllViews() {
+            updateCounters();
+            renderActiveCardsList();
+            renderCatalogGrid();
+            if (appState.selectedCode) {
+                lookupCardByCode(appState.selectedCode);
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg, type = 'ok') {
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = msg;
+            icon.className = type === 'warn'
+                ? 'fa-solid fa-triangle-exclamation text-amber-400 text-base'
+                : 'fa-solid fa-circle-check text-emerald-400 text-base';
+
+            box.classList.remove('opacity-0', '-translate-y-8');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', '-translate-y-8');
+            }, 3000);
+        }
+
+        window.onload = function() {
+            loadAppState();
+            renderAuthHeader();
+            refreshAllViews();
+
+            // Tự động mở thẻ nếu học sinh dùng camera mặc định của điện thoại quét URL (?card=IT-BL-01)
+            const params = new URLSearchParams(window.location.search);
+            const cardParam = params.get('card');
+            if (cardParam) {
+                document.getElementById('manual-code-input').value = cardParam.toUpperCase();
+                lookupCardByCode(cardParam);
+            }
+        };
+    </script>
+</body>
+</html>
